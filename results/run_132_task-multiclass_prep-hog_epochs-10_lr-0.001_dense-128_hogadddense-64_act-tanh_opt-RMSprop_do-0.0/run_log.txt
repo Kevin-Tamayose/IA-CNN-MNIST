@@ -1,0 +1,131 @@
+Comando Executado: python main.py --task multiclass --data_prep hog --epochs 10 --learning_rate 0.001 --hidden_activation tanh --optimizer RMSprop --dropout_rate 0.0 --dense_neurons 128 --hog_additional_dense --hog_additional_dense_neurons 64 --output_dir results/run_132_task-multiclass_prep-hog_epochs-10_lr-0.001_dense-128_hogadddense-64_act-tanh_opt-RMSprop_do-0.0
+
+--- SAÍDA PADRÃO ---
+Aviso: Com pré-processamento HOG, as camadas convolucionais são ignoradas. O modelo usará apenas camadas densas.
+
+[INFO] Diretório de saída: 'results/run_132_task-multiclass_prep-hog_epochs-10_lr-0.001_dense-128_hogadddense-64_act-tanh_opt-RMSprop_do-0.0'
+
+[INFO] Carregando e pré-processando dados para tarefa 'multiclass' com preparação 'hog'...
+[INFO] Características HOG extraídas. Dimensão do vetor: (144,)
+
+[INFO] Construindo o modelo...
+[INFO] Modelo construído e compilado com sucesso.
+
+[INFO] Iniciando o treinamento do modelo...
+Epoch 1/10
+
+[1m  1/375[0m [37m====================[0m [1m2:17[0m 368ms/step - accuracy: 0.0781 - loss: 2.3338
+[1m 52/375[0m [32m==[0m[37m==================[0m [1m0s[0m 996us/step - accuracy: 0.5265 - loss: 1.7502  
+[1m105/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 971us/step - accuracy: 0.6354 - loss: 1.4369
+[1m161/375[0m [32m========[0m[37m============[0m [1m0s[0m 944us/step - accuracy: 0.6934 - loss: 1.2326
+[1m215/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 941us/step - accuracy: 0.7284 - loss: 1.0979
+[1m271/375[0m [32m==============[0m[37m======[0m [1m0s[0m 935us/step - accuracy: 0.7539 - loss: 0.9955
+[1m326/375[0m [32m=================[0m[37m===[0m [1m0s[0m 931us/step - accuracy: 0.7725 - loss: 0.9184
+[1m375/375[0m [32m====================[0m[37m[0m [1m1s[0m 2ms/step - accuracy: 0.7858 - loss: 0.8622 - val_accuracy: 0.9327 - val_loss: 0.2188
+Epoch 2/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 17ms/step - accuracy: 0.9297 - loss: 0.2596
+[1m 56/375[0m [32m==[0m[37m==================[0m [1m0s[0m 925us/step - accuracy: 0.9283 - loss: 0.2357
+[1m111/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 924us/step - accuracy: 0.9284 - loss: 0.2304
+[1m166/375[0m [32m========[0m[37m============[0m [1m0s[0m 919us/step - accuracy: 0.9289 - loss: 0.2273
+[1m223/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 913us/step - accuracy: 0.9295 - loss: 0.2245
+[1m278/375[0m [32m==============[0m[37m======[0m [1m0s[0m 913us/step - accuracy: 0.9299 - loss: 0.2226
+[1m335/375[0m [32m=================[0m[37m===[0m [1m0s[0m 909us/step - accuracy: 0.9302 - loss: 0.2210
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9303 - loss: 0.2201 - val_accuracy: 0.9398 - val_loss: 0.1889
+Epoch 3/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 16ms/step - accuracy: 0.9219 - loss: 0.1917
+[1m 55/375[0m [32m==[0m[37m==================[0m [1m0s[0m 928us/step - accuracy: 0.9402 - loss: 0.1766
+[1m111/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 913us/step - accuracy: 0.9400 - loss: 0.1787
+[1m167/375[0m [32m========[0m[37m============[0m [1m0s[0m 911us/step - accuracy: 0.9395 - loss: 0.1810
+[1m223/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 910us/step - accuracy: 0.9393 - loss: 0.1826
+[1m276/375[0m [32m==============[0m[37m======[0m [1m0s[0m 919us/step - accuracy: 0.9393 - loss: 0.1835
+[1m330/375[0m [32m=================[0m[37m===[0m [1m0s[0m 922us/step - accuracy: 0.9392 - loss: 0.1843
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9392 - loss: 0.1848 - val_accuracy: 0.9442 - val_loss: 0.1742
+Epoch 4/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 16ms/step - accuracy: 0.9844 - loss: 0.1447
+[1m 55/375[0m [32m==[0m[37m==================[0m [1m0s[0m 932us/step - accuracy: 0.9451 - loss: 0.1705
+[1m109/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 934us/step - accuracy: 0.9435 - loss: 0.1752
+[1m164/375[0m [32m========[0m[37m============[0m [1m0s[0m 930us/step - accuracy: 0.9430 - loss: 0.1775
+[1m218/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 933us/step - accuracy: 0.9428 - loss: 0.1782
+[1m274/375[0m [32m==============[0m[37m======[0m [1m0s[0m 928us/step - accuracy: 0.9429 - loss: 0.1781
+[1m329/375[0m [32m=================[0m[37m===[0m [1m0s[0m 927us/step - accuracy: 0.9428 - loss: 0.1780
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9428 - loss: 0.1777 - val_accuracy: 0.9469 - val_loss: 0.1667
+Epoch 5/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 17ms/step - accuracy: 0.9766 - loss: 0.1315
+[1m 56/375[0m [32m==[0m[37m==================[0m [1m0s[0m 927us/step - accuracy: 0.9523 - loss: 0.1628
+[1m111/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 921us/step - accuracy: 0.9504 - loss: 0.1622
+[1m166/375[0m [32m========[0m[37m============[0m [1m0s[0m 920us/step - accuracy: 0.9492 - loss: 0.1631
+[1m222/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 915us/step - accuracy: 0.9484 - loss: 0.1640
+[1m276/375[0m [32m==============[0m[37m======[0m [1m0s[0m 917us/step - accuracy: 0.9480 - loss: 0.1645
+[1m331/375[0m [32m=================[0m[37m===[0m [1m0s[0m 916us/step - accuracy: 0.9477 - loss: 0.1648
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9475 - loss: 0.1651 - val_accuracy: 0.9485 - val_loss: 0.1615
+Epoch 6/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 17ms/step - accuracy: 0.9609 - loss: 0.1612
+[1m 56/375[0m [32m==[0m[37m==================[0m [1m0s[0m 919us/step - accuracy: 0.9545 - loss: 0.1489
+[1m111/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 918us/step - accuracy: 0.9527 - loss: 0.1503
+[1m166/375[0m [32m========[0m[37m============[0m [1m0s[0m 917us/step - accuracy: 0.9515 - loss: 0.1520
+[1m221/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 916us/step - accuracy: 0.9508 - loss: 0.1533
+[1m277/375[0m [32m==============[0m[37m======[0m [1m0s[0m 914us/step - accuracy: 0.9504 - loss: 0.1540
+[1m334/375[0m [32m=================[0m[37m===[0m [1m0s[0m 911us/step - accuracy: 0.9502 - loss: 0.1544
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9500 - loss: 0.1547 - val_accuracy: 0.9490 - val_loss: 0.1555
+Epoch 7/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 18ms/step - accuracy: 0.9531 - loss: 0.1674
+[1m 56/375[0m [32m==[0m[37m==================[0m [1m0s[0m 914us/step - accuracy: 0.9548 - loss: 0.1470
+[1m111/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 914us/step - accuracy: 0.9532 - loss: 0.1483
+[1m166/375[0m [32m========[0m[37m============[0m [1m0s[0m 915us/step - accuracy: 0.9527 - loss: 0.1485
+[1m221/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 914us/step - accuracy: 0.9525 - loss: 0.1487
+[1m277/375[0m [32m==============[0m[37m======[0m [1m0s[0m 914us/step - accuracy: 0.9524 - loss: 0.1490
+[1m333/375[0m [32m=================[0m[37m===[0m [1m0s[0m 913us/step - accuracy: 0.9523 - loss: 0.1490
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9522 - loss: 0.1490 - val_accuracy: 0.9523 - val_loss: 0.1502
+Epoch 8/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 18ms/step - accuracy: 0.9219 - loss: 0.1840
+[1m 54/375[0m [32m==[0m[37m==================[0m [1m0s[0m 955us/step - accuracy: 0.9518 - loss: 0.1481
+[1m110/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 931us/step - accuracy: 0.9531 - loss: 0.1442
+[1m166/375[0m [32m========[0m[37m============[0m [1m0s[0m 920us/step - accuracy: 0.9535 - loss: 0.1422
+[1m221/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 918us/step - accuracy: 0.9536 - loss: 0.1414
+[1m276/375[0m [32m==============[0m[37m======[0m [1m0s[0m 919us/step - accuracy: 0.9535 - loss: 0.1415
+[1m332/375[0m [32m=================[0m[37m===[0m [1m0s[0m 915us/step - accuracy: 0.9534 - loss: 0.1418
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9534 - loss: 0.1419 - val_accuracy: 0.9538 - val_loss: 0.1460
+Epoch 9/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 17ms/step - accuracy: 0.9688 - loss: 0.0979
+[1m 55/375[0m [32m==[0m[37m==================[0m [1m0s[0m 928us/step - accuracy: 0.9552 - loss: 0.1344
+[1m111/375[0m [32m=====[0m[37m===============[0m [1m0s[0m 917us/step - accuracy: 0.9548 - loss: 0.1383
+[1m166/375[0m [32m========[0m[37m============[0m [1m0s[0m 916us/step - accuracy: 0.9545 - loss: 0.1389
+[1m223/375[0m [32m===========[0m[37m=========[0m [1m0s[0m 909us/step - accuracy: 0.9547 - loss: 0.1387
+[1m278/375[0m [32m==============[0m[37m======[0m [1m0s[0m 911us/step - accuracy: 0.9548 - loss: 0.1382
+[1m334/375[0m [32m=================[0m[37m===[0m [1m0s[0m 911us/step - accuracy: 0.9548 - loss: 0.1379
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9548 - loss: 0.1377 - val_accuracy: 0.9538 - val_loss: 0.1475
+Epoch 10/10
+
+[1m  1/375[0m [37m====================[0m [1m6s[0m 17ms/step - accuracy: 0.9297 - loss: 0.1301
+[1m 57/375[0m [32m===[0m[37m=================[0m [1m0s[0m 911us/step - accuracy: 0.9597 - loss: 0.1233
+[1m114/375[0m [32m======[0m[37m==============[0m [1m0s[0m 902us/step - accuracy: 0.9596 - loss: 0.1251
+[1m170/375[0m [32m=========[0m[37m===========[0m [1m0s[0m 900us/step - accuracy: 0.9591 - loss: 0.1269
+[1m225/375[0m [32m============[0m[37m========[0m [1m0s[0m 906us/step - accuracy: 0.9585 - loss: 0.1285
+[1m281/375[0m [32m==============[0m[37m======[0m [1m0s[0m 907us/step - accuracy: 0.9582 - loss: 0.1294
+[1m338/375[0m [32m==================[0m[37m==[0m [1m0s[0m 904us/step - accuracy: 0.9580 - loss: 0.1298
+[1m375/375[0m [32m====================[0m[37m[0m [1m0s[0m 1ms/step - accuracy: 0.9579 - loss: 0.1301 - val_accuracy: 0.9553 - val_loss: 0.1373
+[INFO] Treinamento concluído em 5.24 segundos.
+
+[INFO] Avaliando o modelo no conjunto de teste...
+
+[1m  1/313[0m [37m====================[0m [1m8s[0m 29ms/step
+[1m114/313[0m [32m=======[0m[37m=============[0m [1m0s[0m 445us/step
+[1m231/313[0m [32m==============[0m[37m======[0m [1m0s[0m 437us/step
+[1m313/313[0m [32m====================[0m[37m[0m [1m0s[0m 486us/step
+[1m313/313[0m [32m====================[0m[37m[0m [1m0s[0m 518us/step
+[INFO] Gerando gráficos de avaliação...
+[INFO] Gráficos de avaliação salvos em 'results/run_132_task-multiclass_prep-hog_epochs-10_lr-0.001_dense-128_hogadddense-64_act-tanh_opt-RMSprop_do-0.0\evaluation_plots.png'
+
+--- Relatório Final de Avaliação ---
+Acurácia no Teste (Multiclasse): 0.9561
+Duração total do treinamento: 5.24 segundos.
+Todos os artefatos foram salvos em: 'results/run_132_task-multiclass_prep-hog_epochs-10_lr-0.001_dense-128_hogadddense-64_act-tanh_opt-RMSprop_do-0.0'
+--- Fim da Execução ---

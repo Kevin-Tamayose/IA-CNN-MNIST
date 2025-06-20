@@ -1,0 +1,8 @@
+Hiperparâmetros da Execução:
+task: multiclass
+binary_classes: [3, 7]
+data_prep: raw
+epochs: 10
+learning_rate: 0.001
+num_conv_layers: 2
+output_dir: output_run
