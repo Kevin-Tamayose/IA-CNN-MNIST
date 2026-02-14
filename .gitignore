@@ -1,0 +1,5 @@
+results.rar
+
+results/*
+
+!results/consolidated_results.csv

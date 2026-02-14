@@ -44,7 +44,7 @@ import matplotlib.pyplot as plt
 from contextlib import redirect_stdout
 import io
 
-# Desativa logs de nível informativo do TensorFlow
+# Otimização: Desativar logs informativos do TensorFlow, mas verificar a GPU
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
 import tensorflow as tf
@@ -54,11 +54,29 @@ from tensorflow.keras.layers import Dense, Conv2D, MaxPooling2D, Flatten, Input,
 from tensorflow.keras.optimizers import Adam, RMSprop, SGD
 from tensorflow.keras.utils import to_categorical
 
+# Otimização: Para paralelizar HOG
 from skimage.feature import hog
+from multiprocessing import Pool
+from functools import partial 
 
 from sklearn.metrics import (confusion_matrix, classification_report,
                              roc_curve, auc, accuracy_score)
-from sklearn.preprocessing import label_binarize
+from sklearn.model_selection import train_test_split # Importação adicionada para dividir dados de treino
+
+# Otimização: Configuração de GPU (se disponível)
+print("\n[INFO] Verificando disponibilidade da GPU...")
+gpus = tf.config.list_physical_devices('GPU')
+if gpus:
+    try:
+        for gpu in gpus:
+            tf.config.experimental.set_memory_growth(gpu, True)
+        logical_gpus = tf.config.list_logical_devices('GPU')
+        print(f"[INFO] {len(gpus)} GPU(s) física(s), {len(logical_gpus)} GPU(s) lógica(s) encontrada(s).")
+    except RuntimeError as e:
+        print(f"[ERRO] Erro ao configurar GPU: {e}")
+else:
+    print("[INFO] Nenhuma GPU encontrada. O treinamento será executado na CPU.")
+
 
 # --- 2. Função de Análise dos Argumentos ---
 def parse_arguments():
@@ -123,6 +141,16 @@ def parse_arguments():
         '--hog_additional_dense_neurons', type=int, default=64,
         help="Número de neurônios para a camada densa adicional quando 'hog_additional_dense' é True."
     )
+    # Otimização: Adiciona argumento para o tamanho do batch
+    parser.add_argument(
+        '--batch_size', type=int, default=128,
+        help="Tamanho do batch para o treinamento."
+    )
+    # Novo argumento para a proporção de validação
+    parser.add_argument(
+        '--validation_split_ratio', type=float, default=0.2,
+        help="Proporção dos dados de treino a serem usados para validação."
+    )
 
     args = parser.parse_args()
 
@@ -141,82 +169,129 @@ def parse_arguments():
         
     if args.hog_additional_dense and args.hog_additional_dense_neurons <= 0:
         raise ValueError("O número de neurônios para a camada densa adicional HOG deve ser positivo.")
+    
+    if not (0.0 <= args.validation_split_ratio < 1.0):
+        raise ValueError("validation_split_ratio deve ser um valor entre 0.0 (inclusive) e 1.0 (exclusivo).")
 
     return args
 
 # --- 3. Funções de Pré-processamento de Dados ---
-def get_hog_features(images):
+# Otimização: Função para extrair características HOG em paralelo
+def get_hog_features_parallel(images):
     """
-    Extrai características HOG de um conjunto de imagens.
+    Extrai características HOG de um conjunto de imagens em paralelo.
     """
-    hog_features = []
-    for image in images:
-        features = hog(image, pixels_per_cell=(8, 8),
-                       cells_per_block=(2, 2), visualize=False)
-        hog_features.append(features)
+    print("[INFO] Extraindo características HOG em paralelo...")
+    # Ajuste pixels_per_cell e cells_per_block conforme necessário
+    hog_func = partial(hog, pixels_per_cell=(8, 8), cells_per_block=(2, 2), visualize=False)
+    
+    with Pool(processes=None) as pool: # None usa o número de CPUs disponíveis
+        hog_features = pool.map(hog_func, images)
+        
     return np.array(hog_features)
 
-def load_and_preprocess_data(task, binary_classes, data_prep):
+# Otimização: Função para criar tf.data.Dataset para dados brutos
+def create_tf_dataset(x, y, batch_size, shuffle=False):
+    """
+    Cria um tf.data.Dataset para otimizar o carregamento e pré-processamento de dados brutos.
+    """
+    def preprocess_raw_tf(image, label):
+        image = tf.cast(image, tf.float32) / 255.0
+        image = tf.expand_dims(image, -1)
+        return image, label
+
+    dataset = tf.data.Dataset.from_tensor_slices((x, y))
+    if shuffle: 
+        dataset = dataset.shuffle(buffer_size=1024) # Ajuste o buffer_size se necessário
+    dataset = dataset.map(preprocess_raw_tf, num_parallel_calls=tf.data.AUTOTUNE)
+    dataset = dataset.batch(batch_size)
+    dataset = dataset.prefetch(buffer_size=tf.data.AUTOTUNE) # Pré-busca batches
+    return dataset
+
+def load_and_preprocess_data(task, binary_classes, data_prep, batch_size, validation_split_ratio):
     """
     Carrega o dataset MNIST e aplica o pré-processamento selecionado.
     """
     print(f"\n[INFO] Carregando e pré-processando dados para tarefa '{task}' com preparação '{data_prep}'...")
     
-    (x_train, y_train), (x_test, y_test) = mnist.load_data()
+    (x_train_full, y_train_full), (x_test, y_test_orig_raw) = mnist.load_data() # Renomeado para clareza
 
-    # --- Filtragem para Tarefa Binária ---
+    # --- Filtragem e Mapeamento para Tarefa Binária ---
     if task == 'binary':
         class1, class2 = binary_classes
         
-        # Filtra treino
-        train_mask = np.isin(y_train, [class1, class2])
-        x_train, y_train = x_train[train_mask], y_train[train_mask]
+        # Filtra treino completo
+        train_mask_full = np.isin(y_train_full, [class1, class2])
+        x_train_full, y_train_full = x_train_full[train_mask_full], y_train_full[train_mask_full]
         
         # Filtra teste
-        test_mask = np.isin(y_test, [class1, class2])
-        x_test, y_test = x_test[test_mask], y_test[test_mask]
+        test_mask = np.isin(y_test_orig_raw, [class1, class2])
+        x_test, y_test_orig_raw = x_test[test_mask], y_test_orig_raw[test_mask]
         
-        # Mapeia rótulos para 0 e 1
-        y_train = np.where(y_train == class1, 0, 1)
-        y_test = np.where(y_test == class1, 0, 1)
+        # *** CORREÇÃO APLICADA AQUI: Re-mapear rótulos para 0 e 1 ***
+        # Define a classe com menor valor numérico como 0, e a outra como 1.
+        # Isso garante que a classe positiva (1) seja consistente para métricas como ROC AUC.
+        if class1 < class2:
+            positive_class_val = class2 # Se class1 é menor, class2 é a "maior" e se torna 1
+            negative_class_val = class1 # class1 se torna 0
+        else: # class2 < class1
+            positive_class_val = class1 # Se class2 é menor, class1 é a "maior" e se torna 1
+            negative_class_val = class2 # class2 se torna 0
+
+        y_train_processed = np.where(y_train_full == positive_class_val, 1, 0)
+        y_test_processed = np.where(y_test_orig_raw == positive_class_val, 1, 0)
         
         num_classes = 2
         print(f"[INFO] Dados filtrados para classificação binária entre as classes {class1} e {class2}.")
-        print(f"[INFO] Tamanho do conjunto de treino: {len(x_train)} amostras.")
+        print(f"[INFO] As classes {negative_class_val} foram mapeadas para 0 e {positive_class_val} para 1.")
+        print(f"[INFO] Tamanho do conjunto de treino: {len(x_train_full)} amostras.")
         print(f"[INFO] Tamanho do conjunto de teste: {len(x_test)} amostras.")
-    else:
+    else: # multiclass
         num_classes = 10
         # Converte rótulos para o formato one-hot para multiclasse
-        y_train = to_categorical(y_train, num_classes)
-        y_test_cat = to_categorical(y_test, num_classes) # Mantém y_test original para matriz de confusão
+        y_train_processed = to_categorical(y_train_full, num_classes)
+        y_test_processed = to_categorical(y_test_orig_raw, num_classes) # y_test_processed é one-hot para avaliação
+        
+    # --- Divisão dos dados de treino em treino e validação (aplicado ANTES do pré-processamento específico)
+    x_train, x_val, y_train, y_val = train_test_split(
+        x_train_full, y_train_processed, test_size=validation_split_ratio, random_state=42, stratify=y_train_full # Usar y_train_full para estratificação
+    )
+    print(f"[INFO] Conjunto de treino dividido: Treino={len(x_train)} amostras, Validação={len(x_val)} amostras.")
+
 
     # --- Estratégia de Pré-processamento ---
     if data_prep == 'raw':
-        # Normaliza pixels para [0, 1] e adiciona dimensão de canal
-        x_train = x_train.astype('float32') / 255.0
-        x_test = x_test.astype('float32') / 255.0
+        # Otimização: Criação de tf.data.Dataset para dados brutos
+        train_dataset = create_tf_dataset(x_train, y_train, batch_size, shuffle=True)
+        val_dataset = create_tf_dataset(x_val, y_val, batch_size, shuffle=False)
+        test_dataset = create_tf_dataset(x_test, y_test_processed, batch_size, shuffle=False)
         
-        x_train = np.expand_dims(x_train, -1)
-        x_test = np.expand_dims(x_test, -1)
-        
-        input_shape = x_train.shape[1:]
+        input_shape = (28, 28, 1) 
+        print(f"[INFO] Dados brutos pré-processados e convertidos para tf.data.Dataset. Input Shape: {input_shape}")
     
     elif data_prep == 'hog':
-        # Extrai características HOG
-        x_train = get_hog_features(x_train)
-        x_test = get_hog_features(x_test)
+        # Otimização: Usa a função de extração HOG paralela
+        x_train = get_hog_features_parallel(x_train)
+        x_val = get_hog_features_parallel(x_val)
+        x_test = get_hog_features_parallel(x_test)
         
         input_shape = (x_train.shape[1],)
         print(f"[INFO] Características HOG extraídas. Dimensão do vetor: {input_shape}")
         
-    y_test_to_return = y_test_cat if task == 'multiclass' else y_test
-    
-    return (x_train, y_train), (x_test, y_test_to_return), input_shape, num_classes, y_test
+        # Não usamos tf.data.Dataset para HOG aqui, pois a extração já é paralela
+        # e os dados são menores. Keras pode consumir arrays numpy diretamente.
+        train_dataset = (x_train, y_train)
+        val_dataset = (x_val, y_val)
+        test_dataset = (x_test, y_test_processed)
+            
+    # Retorna os datasets/arrays para treino, validação e teste, o input_shape, num_classes e o y_test original cru
+    # y_test_orig_raw é retornado para plotagem e relatórios que podem precisar dos rótulos originais
+    return train_dataset, val_dataset, test_dataset, input_shape, num_classes, y_test_orig_raw
 
 # --- 4. Função de Construção do Modelo ---
 def build_model(input_shape, num_classes, task, num_conv_layers,
                 learning_rate, data_prep, hidden_activation, optimizer_name,
-                dropout_rate, dense_neurons, hog_additional_dense, hog_additional_dense_neurons): # Novos parâmetros
+                dropout_rate, dense_neurons, hog_additional_dense, hog_additional_dense_neurons):
     """
     Constrói dinamicamente o modelo Keras com base nos parâmetros.
     """
@@ -280,7 +355,7 @@ def build_model(input_shape, num_classes, task, num_conv_layers,
     model.compile(optimizer=optimizer,
                   loss=loss_function,
                   metrics=['accuracy'])
-                  
+                      
     print("[INFO] Modelo construído e compilado com sucesso.")
     return model
 
@@ -340,7 +415,26 @@ def plot_and_save_results(history, y_true, y_pred_proba, output_dir, task, class
     # --- Gráfico 3: Curva ROC (Apenas para Tarefa Binária) ---
     if task == 'binary':
         ax3 = axes[2]
-        fpr, tpr, _ = roc_curve(y_true, y_pred_proba)
+        
+        # Para a curva ROC, precisamos do y_true mapeado para 0/1,
+        # e as probabilidades para a classe positiva (1).
+        # y_true aqui é o y_test_orig_raw, que pode ser {3, 7}.
+        # Precisamos remapeá-lo temporariamente para 0/1 para roc_curve
+        
+        # Determina qual classe é a positiva com base no mapeamento feito em load_and_preprocess_data
+        # Se 3 e 7, e 7 foi mapeado para 1, então 7 é a pos_label.
+        # Precisamos da lógica original de binary_classes para isso.
+        
+        # Recupera as classes binárias dos argumentos para determinar pos_label
+        args = parse_arguments() # Re-parse para obter binary_classes
+        class1, class2 = args.binary_classes
+        
+        if class1 < class2:
+            current_pos_label = class2 # Se class1 é menor, class2 é a "maior" e se tornou 1
+        else:
+            current_pos_label = class1 # Se class2 é menor, class1 é a "maior" e se tornou 1
+            
+        fpr, tpr, _ = roc_curve(y_true, y_pred_proba, pos_label=current_pos_label)
         roc_auc = auc(fpr, tpr)
         
         ax3.plot(fpr, tpr, color='darkorange', lw=2, label=f'Curva ROC (área = {roc_auc:.2f})')
@@ -382,8 +476,9 @@ def main():
             f.write(f"{key}: {value}\n")
 
     # Carrega e pré-processa os dados
-    (x_train, y_train), (x_test, y_test_processed), input_shape, num_classes, y_test_orig = \
-        load_and_preprocess_data(args.task, args.binary_classes, args.data_prep)
+    # Otimização: Retorna datasets do tf.data ou arrays numpy conforme data_prep
+    train_data, val_data, test_data, input_shape, num_classes, y_test_orig = \
+        load_and_preprocess_data(args.task, args.binary_classes, args.data_prep, args.batch_size, args.validation_split_ratio) 
         
     # Constrói o modelo
     model = build_model(input_shape, num_classes, args.task, args.num_conv_layers,
@@ -403,13 +498,22 @@ def main():
     print("\n[INFO] Iniciando o treinamento do modelo...")
     start_time = time.time()
     
-    history = model.fit(
-        x_train, y_train,
-        epochs=args.epochs,
-        validation_split=0.2, # Usa 20% dos dados de treino para validação
-        batch_size=128,
-        verbose=1
-    )
+    # Otimização: Passa o dataset apropriado para model.fit
+    if args.data_prep == 'raw':
+        history = model.fit(
+            train_data, # train_data é um tf.data.Dataset
+            epochs=args.epochs,
+            validation_data=val_data, # Agora passamos um tf.data.Dataset para validação
+            verbose=1
+        )
+    else: # data_prep == 'hog'
+        history = model.fit(
+            train_data[0], train_data[1], # Passa x_train, y_train como numpy arrays
+            epochs=args.epochs,
+            validation_data=(val_data[0], val_data[1]), # Passa x_val, y_val como numpy arrays
+            batch_size=args.batch_size, # batch_size do argumento
+            verbose=1
+        )
     
     end_time = time.time()
     training_duration = end_time - start_time
@@ -425,7 +529,11 @@ def main():
 
     # Avaliação no conjunto de teste
     print("\n[INFO] Avaliando o modelo no conjunto de teste...")
-    y_pred_proba = model.predict(x_test)
+    # Otimização: Passa o dataset apropriado para model.predict
+    if args.data_prep == 'raw':
+        y_pred_proba = model.predict(test_data) # test_data é um tf.data.Dataset
+    else: # data_prep == 'hog'
+        y_pred_proba = model.predict(test_data[0]) # test_data[0] é x_test numpy array
     
     # Salva as predições
     if args.task == 'multiclass':
@@ -456,6 +564,9 @@ def main():
         test_acc = accuracy_score(y_test_orig, y_pred)
         print(f"Acurácia no Teste (Binário): {test_acc:.4f}")
         print("\nRelatório de Classificação (Binário):")
+        
+        # *** Importante: O classification_report precisa dos rótulos originais para os nomes das classes,
+        # mas as predições devem ser 0/1. O y_test_orig já está correto aqui.
         print(classification_report(y_test_orig, y_pred, target_names=class_labels))
         
     print(f"Duração total do treinamento: {training_duration:.2f} segundos.")
@@ -465,4 +576,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
